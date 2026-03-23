@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flertino — Digihook Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:        #080d18;
+      --bg-surface:     #0c1220;
+      --bg-card:        rgba(255,255,255,0.035);
+      --bg-card-hover:  rgba(255,255,255,0.065);
+      --border:         rgba(255,255,255,0.07);
+      --border-light:   rgba(255,255,255,0.13);
+      --accent:         #ec4899;
+      --accent-l:       #f9a8d4;
+      --accent2:        #f97316;
+      --green:          #10b981;
+      --amber:          #f59e0b;
+      --red:            #ef4444;
+      --purple:         #8b5cf6;
+      --blue:           #0ea5e9;
+      --teal:           #14b8a6;
+      --text-primary:   #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted:     #475569;
+      --sidebar-w:      240px;
+      --radius:         14px;
+      --radius-sm:      8px;
+      --transition:     0.15s ease;
+    }
+
+    html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg-base); color: var(--text-primary); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+    .app  { display: flex; min-height: 100vh; }
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-w); min-height: 100vh;
+      background: var(--bg-surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+    }
+    .sidebar-logo { padding: 22px 18px 18px; border-bottom: 1px solid var(--border); }
+    .logo-mark { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 38px; height: 38px; flex-shrink: 0;
+      background: linear-gradient(135deg, #ec4899, #be185d);
+      border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 20px rgba(236,72,153,0.35);
+    }
+    .logo-icon svg { width: 20px; height: 20px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .logo-text { font-weight: 800; font-size: 14px; background: linear-gradient(90deg,#f9a8d4,#f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.02em; }
+    .logo-sub  { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+    .sidebar-nav { padding: 14px 10px; flex: 1; overflow-y: auto; }
+    .nav-section { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); padding: 10px 8px 5px; margin-top: 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+      border-radius: var(--radius-sm); cursor: pointer; color: var(--text-secondary);
+      font-weight: 500; transition: all var(--transition); margin-bottom: 1px;
+      border: 1px solid transparent; background: none; width: 100%; font-size: 13px; text-align: left;
+    }
+    .nav-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .nav-item.active { background: rgba(236,72,153,0.12); color: var(--accent-l); border-color: rgba(236,72,153,0.25); }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .sidebar-footer { padding: 14px 10px; border-top: 1px solid var(--border); }
+    .user-card { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: var(--radius-sm); background: var(--bg-card); }
+    .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#ec4899,#f97316); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; color: white; flex-shrink: 0; }
+    .user-name { font-size: 12px; font-weight: 600; }
+    .user-role { font-size: 10px; color: var(--text-muted); }
+
+    /* ── Topbar ── */
+    .topbar {
+      height: 58px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; border-bottom: 1px solid var(--border);
+      background: rgba(8,13,24,0.9); backdrop-filter: blur(16px);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-left h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar-left span { font-size: 11px; color: var(--text-secondary); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .sync-btn {
+      display: flex; align-items: center; gap: 6px; padding: 6px 14px;
+      background: rgba(236,72,153,0.1); border: 1px solid rgba(236,72,153,0.25);
+      border-radius: var(--radius-sm); color: var(--accent-l); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .sync-btn:hover { background: rgba(236,72,153,0.2); }
+    .sync-btn.loading svg { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sync-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 10px 24px; border-bottom: 1px solid var(--border); background: var(--bg-surface);
+    }
+    .filter-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .period-pills { display: flex; gap: 4px; }
+    .pill-btn {
+      padding: 5px 13px; border-radius: 20px; font-size: 11px; font-weight: 500;
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-secondary); cursor: pointer; transition: all 0.12s;
+    }
+    .pill-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+    .pill-btn.active { background: rgba(236,72,153,0.14); border-color: rgba(236,72,153,0.32); color: var(--accent-l); }
+    .custom-range { display: none; align-items: center; gap: 6px; margin-left: 4px; }
+    .custom-range.visible { display: flex; }
+    .date-input { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 11px; padding: 4px 10px; font-family: inherit; cursor: pointer; }
+    .date-input:focus { outline: none; border-color: var(--accent); }
+    .date-sep { color: var(--text-muted); font-size: 11px; }
+    .filter-note { margin-left: auto; font-size: 10px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+
+    /* ── Content ── */
+    .content { padding: 22px 24px; flex: 1; }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .section-title { font-size: 13px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── KPI Grid ── */
+    .kpi-grid  { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi-grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 14px;
+      position: relative; overflow: hidden;
+      transition: background var(--transition), border-color var(--transition), transform var(--transition);
+    }
+    .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 2px 2px 0 0; }
+    .kpi-card:hover { background: var(--bg-card-hover); border-color: var(--border-light); transform: translateY(-1px); }
+    .kpi-card.c1::before { background: linear-gradient(90deg,#0ea5e9,#38bdf8); }
+    .kpi-card.c2::before { background: linear-gradient(90deg,#f97316,#fb923c); }
+    .kpi-card.c3::before { background: linear-gradient(90deg,#10b981,#6ee7b7); }
+    .kpi-card.c4::before { background: linear-gradient(90deg,#f59e0b,#fcd34d); }
+    .kpi-card.c5::before { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+    .kpi-card.c6::before { background: linear-gradient(90deg,#ef4444,#fca5a5); }
+    .kpi-card.c7::before { background: linear-gradient(90deg,#ec4899,#f9a8d4); }
+    .kpi-card.c8::before { background: linear-gradient(90deg,#14b8a6,#5eead4); }
+    .kpi-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .kpi-icon svg { width: 14px; height: 14px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .kpi-icon.c1{background:rgba(14,165,233,0.16)}  .kpi-icon.c1 svg{stroke:#38bdf8}
+    .kpi-icon.c2{background:rgba(249,115,22,0.16)}  .kpi-icon.c2 svg{stroke:#f97316}
+    .kpi-icon.c3{background:rgba(16,185,129,0.16)}  .kpi-icon.c3 svg{stroke:#10b981}
+    .kpi-icon.c4{background:rgba(245,158,11,0.16)}  .kpi-icon.c4 svg{stroke:#f59e0b}
+    .kpi-icon.c5{background:rgba(139,92,246,0.16)}  .kpi-icon.c5 svg{stroke:#8b5cf6}
+    .kpi-icon.c6{background:rgba(239,68,68,0.16)}   .kpi-icon.c6 svg{stroke:#ef4444}
+    .kpi-icon.c7{background:rgba(236,72,153,0.16)}  .kpi-icon.c7 svg{stroke:#ec4899}
+    .kpi-icon.c8{background:rgba(20,184,166,0.16)}  .kpi-icon.c8 svg{stroke:#14b8a6}
+    .kpi-value { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 2px; }
+    .kpi-label { font-size: 11px; color: var(--text-secondary); }
+    .kpi-sub   { font-size: 10px; color: var(--text-muted); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+
+    /* ── Charts ── */
+    .chart-grid-2  { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 14px; }
+    .chart-grid-2b { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .chart-grid-3  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .chart-full    { margin-bottom: 14px; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color var(--transition); }
+    .card:hover { border-color: var(--border-light); }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+    .card-title    { font-size: 13px; font-weight: 600; }
+    .card-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Doughnut ── */
+    .doughnut-wrap { display: flex; flex-direction: column; align-items: center; }
+    .doughnut-chart-container { position: relative; width: 150px; height: 150px; margin: 0 auto; }
+    .doughnut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+    .doughnut-center-value { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .doughnut-center-label { font-size: 9px; color: var(--text-muted); }
+    .legend { width: 100%; margin-top: 12px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .legend-item:last-child { border-bottom: none; }
+    .legend-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .legend-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .legend-name { font-size: 10px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-val  { font-size: 10px; font-weight: 600; flex-shrink: 0; }
+    .legend-pct  { font-size: 9px; color: var(--text-muted); margin-left: 4px; }
+
+    /* ── Table ── */
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    thead th { text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); padding: 0 10px 10px; white-space: nowrap; }
+    tbody tr { border-top: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:hover { background: var(--bg-card-hover); }
+    tbody td { padding: 8px 10px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+    tbody td:first-child { color: var(--text-primary); font-weight: 500; }
+
+    /* ── Metric bars ── */
+    .metric-row   { display: flex; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-name  { font-size: 12px; color: var(--text-secondary); width: 140px; flex-shrink: 0; }
+    .metric-bar   { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+    .metric-fill  { height: 100%; border-radius: 2px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+    .metric-value { font-size: 12px; font-weight: 600; width: 90px; text-align: right; flex-shrink: 0; }
+
+    /* ── Loader ── */
+    .loader-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 380px; gap: 12px; }
+    .spinner { width: 34px; height: 34px; border: 2.5px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    .loader-text { color: var(--text-secondary); font-size: 13px; }
+    .error-box { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius); padding: 24px; text-align: center; color: var(--red); }
+
+    /* ── Status bar ── */
+    .status-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 24px; border-top: 1px solid var(--border); background: var(--bg-surface); }
+    .status-bar-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+    .status-dot.loading { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── Responsive ── */
+    @media (max-width:1200px) { .kpi-grid{grid-template-columns:repeat(2,1fr)} .chart-grid-2{grid-template-columns:1fr} .chart-grid-3{grid-template-columns:1fr 1fr} }
+    @media (max-width:900px)  { .chart-grid-2b{grid-template-columns:1fr} .kpi-grid3{grid-template-columns:1fr 1fr} }
+    @media (max-width:768px)  { :root{--sidebar-w:0px} .sidebar{display:none} .kpi-grid{grid-template-columns:1fr 1fr} .chart-grid-3{grid-template-columns:1fr} }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+        </div>
+        <div>
+          <div class="logo-text">Flertino</div>
+          <div class="logo-sub">Digihook Analytics</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">Visões</div>
+      <button class="nav-item active" onclick="showView('overview',this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Visão Geral
+      </button>
+      <button class="nav-item" onclick="showView('trafego',this)">
+        <svg viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+        Tráfego
+      </button>
+      <button class="nav-item" onclick="showView('campanhas',this)">
+        <svg viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Campanhas
+      </button>
+      <button class="nav-item" onclick="showView('tendencia',this)">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Tendência
+      </button>
+      <button class="nav-item" onclick="showView('tabela',this)">
+        <svg viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M10 3v18M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6z"/></svg>
+        Dados Brutos
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">FL</div>
+        <div>
+          <div class="user-name">Flertino</div>
+          <div class="user-role">Meta Ads · Tráfego</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="topbarTitle">Visão Geral</h1>
+        <span id="topbarSub">Carregando dados...</span>
+      </div>
+      <div class="topbar-right">
+        <button class="sync-btn" onclick="loadData()" id="syncBtn">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+          Sincronizar
+        </button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <span class="filter-label">Período:</span>
+      <div class="period-pills">
+        <button class="pill-btn" onclick="setPeriod(7,this)">7d</button>
+        <button class="pill-btn" onclick="setPeriod(14,this)">14d</button>
+        <button class="pill-btn active" onclick="setPeriod(30,this)">30d</button>
+        <button class="pill-btn" onclick="setPeriod(90,this)">90d</button>
+        <button class="pill-btn" onclick="setPeriod(0,this)">Tudo</button>
+        <button class="pill-btn" onclick="setPeriod(-1,this)">Personalizado</button>
+      </div>
+      <div class="custom-range" id="customRange">
+        <input type="date" class="date-input" id="dateFrom" onchange="applyCustomRange()">
+        <span class="date-sep">→</span>
+        <input type="date" class="date-input" id="dateTo" onchange="applyCustomRange()">
+      </div>
+      <div class="filter-note" id="filterNote">
+        <svg viewBox="0 0 24 24" style="width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        <span id="filterNoteText">—</span>
+      </div>
+    </div>
+
+    <!-- ══ VISÃO GERAL ══ -->
+    <div class="content view active" id="view-overview">
+      <div id="overview-loader" class="loader-wrap">
+        <div class="spinner"></div>
+        <div class="loader-text">Carregando dados...</div>
+      </div>
+      <div id="overview-content" style="display:none">
+
+        <p class="section-title">Métricas Principais</p>
+        <div class="kpi-grid">
+          <div class="kpi-card c7">
+            <div class="kpi-icon c7"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14H11v-4h2v4zm0-6H11V8h2v2z"/></svg></div>
+            <div class="kpi-value" id="kpi-spent">—</div>
+            <div class="kpi-label">Investimento Total</div>
+            <div class="kpi-sub" id="kpi-spent-sub">—</div>
+          </div>
+          <div class="kpi-card c3">
+            <div class="kpi-icon c3"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+            <div class="kpi-value" id="kpi-reach">—</div>
+            <div class="kpi-label">Alcance</div>
+            <div class="kpi-sub" id="kpi-reach-sub">—</div>
+          </div>
+          <div class="kpi-card c1">
+            <div class="kpi-icon c1"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <div class="kpi-value" id="kpi-impressions">—</div>
+            <div class="kpi-label">Impressões</div>
+            <div class="kpi-sub" id="kpi-impressions-sub">CPM: —</div>
+          </div>
+          <div class="kpi-card c2">
+            <div class="kpi-icon c2"><svg viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg></div>
+            <div class="kpi-value" id="kpi-clicks">—</div>
+            <div class="kpi-label">Cliques no Link</div>
+            <div class="kpi-sub" id="kpi-clicks-sub">CTR: — · CPC: —</div>
+          </div>
+        </div>
+
+        <p class="section-title">Eficiência</p>
+        <div class="kpi-grid3">
+          <div class="kpi-card c4">
+            <div class="kpi-icon c4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="kpi-value" id="kpi-frequency">—</div>
+            <div class="kpi-label">Frequência Média</div>
+            <div class="kpi-sub" id="kpi-freq-sub">vezes que cada pessoa viu</div>
+          </div>
+          <div class="kpi-card c5">
+            <div class="kpi-icon c5"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+            <div class="kpi-value" id="kpi-results">—</div>
+            <div class="kpi-label">Resultados</div>
+            <div class="kpi-sub" id="kpi-results-sub">Custo por resultado: —</div>
+          </div>
+          <div class="kpi-card c8">
+            <div class="kpi-icon c8"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+            <div class="kpi-value" id="kpi-ctr">—</div>
+            <div class="kpi-label">CTR Médio</div>
+            <div class="kpi-sub" id="kpi-ctr-sub">taxa de clique</div>
+          </div>
+        </div>
+
+        <div class="chart-grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Investimento &amp; Cliques por Dia</div>
+                <div class="card-subtitle">Evolução temporal</div>
+              </div>
+            </div>
+            <canvas id="chart-daily-main" height="90"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Distribuição de Gasto</div>
+                <div class="card-subtitle">Por campanha</div>
+              </div>
+            </div>
+            <div class="doughnut-wrap">
+              <div class="doughnut-chart-container">
+                <canvas id="chart-donut-campaign"></canvas>
+                <div class="doughnut-center">
+                  <div class="doughnut-center-value" id="donut-center-val">—</div>
+                  <div class="doughnut-center-label">total</div>
+                </div>
+              </div>
+              <div class="legend" id="donut-legend"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ TRÁFEGO ══ -->
+    <div class="content view" id="view-trafego">
+      <p class="section-title">Análise de Tráfego</p>
+
+      <div class="chart-grid-2b">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CTR por Dia</div><div class="card-subtitle">Taxa de clique no link</div></div></div>
+          <canvas id="chart-ctr-daily" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CPC por Dia</div><div class="card-subtitle">Custo por clique</div></div></div>
+          <canvas id="chart-cpc-daily" height="110"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-2b">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Alcance por Dia</div><div class="card-subtitle">Pessoas únicas atingidas</div></div></div>
+          <canvas id="chart-reach-daily" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CPM por Dia</div><div class="card-subtitle">Custo por mil impressões</div></div></div>
+          <canvas id="chart-cpm-daily" height="110"></canvas>
+        </div>
+      </div>
+
+      <p class="section-title">Resultados por Campanha</p>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Campanha</th>
+                <th>Alcance</th>
+                <th>Impressões</th>
+                <th>Frequência</th>
+                <th>Cliques</th>
+                <th>CTR</th>
+                <th>CPC</th>
+                <th>CPM</th>
+                <th>Resultados</th>
+                <th>Custo/Result.</th>
+                <th>Gasto</th>
+              </tr>
+            </thead>
+            <tbody id="trafego-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CAMPANHAS ══ -->
+    <div class="content view" id="view-campanhas">
+      <p class="section-title">Performance por Campanha</p>
+
+      <div class="chart-grid-2b">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Gasto por Campanha</div><div class="card-subtitle">Top campanhas</div></div></div>
+          <canvas id="chart-camp-spend" height="130"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Cliques por Campanha</div><div class="card-subtitle">Volume de tráfego</div></div></div>
+          <canvas id="chart-camp-clicks" height="130"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-2b">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CTR por Campanha</div><div class="card-subtitle">Eficiência de clique</div></div></div>
+          <canvas id="chart-camp-ctr" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CPC por Campanha</div><div class="card-subtitle">Custo por clique</div></div></div>
+          <canvas id="chart-camp-cpc" height="110"></canvas>
+        </div>
+      </div>
+
+      <p class="section-title">Tabela Detalhada</p>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Campanha</th>
+                <th>Alcance</th>
+                <th>Impressões</th>
+                <th>Freq.</th>
+                <th>Cliques</th>
+                <th>CTR</th>
+                <th>CPC</th>
+                <th>CPM</th>
+                <th>Resultados</th>
+                <th>Custo/Res.</th>
+                <th>Gasto Total</th>
+              </tr>
+            </thead>
+            <tbody id="camp-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TENDÊNCIA ══ -->
+    <div class="content view" id="view-tendencia">
+      <p class="section-title">Evolução Temporal</p>
+
+      <div class="chart-full">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Gasto &amp; Cliques ao longo do tempo</div><div class="card-subtitle">Visão completa da campanha</div></div></div>
+          <canvas id="chart-trend-full" height="70"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-3">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CTR por Dia</div><div class="card-subtitle">Taxa de clique</div></div></div>
+          <canvas id="chart-trend-ctr" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CPM por Dia</div><div class="card-subtitle">Custo por mil</div></div></div>
+          <canvas id="chart-trend-cpm" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Frequência por Dia</div><div class="card-subtitle">Saturação do público</div></div></div>
+          <canvas id="chart-trend-freq" height="120"></canvas>
+        </div>
+      </div>
+
+      <p class="section-title">Resumo do Período</p>
+      <div class="card">
+        <div id="metric-bars"></div>
+      </div>
+    </div>
+
+    <!-- ══ DADOS BRUTOS ══ -->
+    <div class="content view" id="view-tabela">
+      <p class="section-title">Dados Brutos <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(últimos 300 registros)</span></p>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Campanha</th>
+                <th>Conjunto</th>
+                <th>Anúncio</th>
+                <th>Alcance</th>
+                <th>Impressões</th>
+                <th>Freq.</th>
+                <th>Resultados</th>
+                <th>Custo/Res.</th>
+                <th>Cliques</th>
+                <th>CTR%</th>
+                <th>CPC</th>
+                <th>CPM</th>
+                <th>Gasto</th>
+              </tr>
+            </thead>
+            <tbody id="raw-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer class="status-bar">
+      <div class="status-bar-item">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Aguardando dados</span>
+      </div>
+      <div class="status-bar-item"><span id="statusRows">—</span></div>
+      <div class="status-bar-item">Flertino · Digihook Analytics</div>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIG
+════════════════════════════════════════ */
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTPduZJl9ePqdHiAdTDQyr1ABXTANFn68bnTbdFgvhmtk67FtiEG37jOvY0KT43Vy4WjGnWCSH7COaE/pub?output=csv';
+
+const COLORS     = ['#ec4899','#0ea5e9','#10b981','#f59e0b','#8b5cf6','#f97316','#14b8a6','#ef4444'];
+const GRID_COLOR = 'rgba(255,255,255,0.05)';
+const TICK_COLOR = '#475569';
+const TICK2      = '#94a3b8';
+
+let allRows      = [];
+let filteredRows = [];
+let activePeriod = 30;
+let charts       = {};
+let currentView  = 'overview';
+
+/* ════════════════════════════════════════
+   UTILS
+════════════════════════════════════════ */
+function n(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  return parseFloat(String(v).replace(',', '.')) || 0;
+}
+function fmtBRL(v) { return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtBRLs(v) {
+  if (v >= 1000) return 'R$ ' + (v/1000).toFixed(1).replace('.',',') + 'k';
+  return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtK(v) {
+  if (v >= 1000000) return (v/1000000).toFixed(1) + 'M';
+  if (v >= 1000)    return (v/1000).toFixed(1) + 'k';
+  return v.toFixed(0);
+}
+function fmtPct(v)   { return v.toFixed(2).replace('.',',') + '%'; }
+function short(s,mx) { mx=mx||28; return s&&s.length>mx ? s.substring(0,mx-1)+'…' : (s||'—'); }
+function fmtLabel(d) { if(!d) return ''; const p=d.split('-'); return p[2]+'/'+p[1]; }
+function setText(id,val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+
+/* ════════════════════════════════════════
+   CSV PARSER
+════════════════════════════════════════ */
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = splitLine(lines[0]).map(h => h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line => {
+    const vals = splitLine(line);
+    const row = {};
+    headers.forEach((h,i) => { row[h] = (vals[i]||'').trim().replace(/^"|"$/g,''); });
+    return row;
+  }).filter(r => r['Campaign Name']);
+}
+
+function splitLine(line) {
+  const res=[]; let cur='', inQ=false;
+  for (let i=0; i<line.length; i++) {
+    const c=line[i];
+    if (c==='"') { inQ=!inQ; continue; }
+    if (c===','&&!inQ) { res.push(cur); cur=''; continue; }
+    cur+=c;
+  }
+  res.push(cur);
+  return res;
+}
+
+/* ════════════════════════════════════════
+   GROUPING
+════════════════════════════════════════ */
+function groupByDay(rows) {
+  const m={};
+  rows.forEach(r => {
+    const d=r['Day']; if(!d) return;
+    if(!m[d]) m[d]={day:d,spent:0,reach:0,impressions:0,clicks:0,results:0,
+                    cpmS:0,cpmC:0,ctrS:0,ctrC:0,cpcS:0,cpcC:0,freqS:0,freqC:0,cprS:0,cprC:0};
+    m[d].spent+=n(r['Amount Spent']);
+    m[d].reach+=n(r['Reach']);
+    m[d].impressions+=n(r['Impressions']);
+    m[d].clicks+=n(r['Link Clicks']);
+    m[d].results+=n(r['Results']);
+    const cpm=n(r['CPM (Cost per 1,000 Impressions)']); if(cpm){m[d].cpmS+=cpm;m[d].cpmC++;}
+    const ctr=n(r['CTR (Link Click-Through Rate)']);     if(ctr){m[d].ctrS+=ctr;m[d].ctrC++;}
+    const cpc=n(r['CPC (Cost per Link Click)']);         if(cpc){m[d].cpcS+=cpc;m[d].cpcC++;}
+    const freq=n(r['Frequency']);                        if(freq){m[d].freqS+=freq;m[d].freqC++;}
+    const cpr=n(r['Cost per Result']);                   if(cpr){m[d].cprS+=cpr;m[d].cprC++;}
+  });
+  return Object.values(m).map(d=>({
+    ...d,
+    cpm:  d.cpmC  ? d.cpmS/d.cpmC   : 0,
+    ctr:  d.ctrC  ? d.ctrS/d.ctrC   : 0,
+    cpc:  d.cpcC  ? d.cpcS/d.cpcC   : 0,
+    freq: d.freqC ? d.freqS/d.freqC : 0,
+    cpr:  d.cprC  ? d.cprS/d.cprC   : 0,
+  })).sort((a,b)=>a.day.localeCompare(b.day));
+}
+
+function groupByCampaign(rows) {
+  const m={};
+  rows.forEach(r => {
+    const k=r['Campaign Name']; if(!k) return;
+    if(!m[k]) m[k]={name:k,spent:0,reach:0,impressions:0,clicks:0,results:0,
+                    cpmS:0,cpmC:0,ctrS:0,ctrC:0,cpcS:0,cpcC:0,freqS:0,freqC:0,cprS:0,cprC:0};
+    m[k].spent+=n(r['Amount Spent']);
+    m[k].reach+=n(r['Reach']);
+    m[k].impressions+=n(r['Impressions']);
+    m[k].clicks+=n(r['Link Clicks']);
+    m[k].results+=n(r['Results']);
+    const cpm=n(r['CPM (Cost per 1,000 Impressions)']); if(cpm){m[k].cpmS+=cpm;m[k].cpmC++;}
+    const ctr=n(r['CTR (Link Click-Through Rate)']);     if(ctr){m[k].ctrS+=ctr;m[k].ctrC++;}
+    const cpc=n(r['CPC (Cost per Link Click)']);         if(cpc){m[k].cpcS+=cpc;m[k].cpcC++;}
+    const freq=n(r['Frequency']);                        if(freq){m[k].freqS+=freq;m[k].freqC++;}
+    const cpr=n(r['Cost per Result']);                   if(cpr){m[k].cprS+=cpr;m[k].cprC++;}
+  });
+  return Object.values(m).map(c=>({
+    ...c,
+    cpm:  c.cpmC  ? c.cpmS/c.cpmC   : 0,
+    ctr:  c.ctrC  ? c.ctrS/c.ctrC   : 0,
+    cpc:  c.cpcC  ? c.cpcS/c.cpcC   : 0,
+    freq: c.freqC ? c.freqS/c.freqC : 0,
+    cpr:  c.cprC  ? c.cprS/c.cprC   : 0,
+  })).sort((a,b)=>b.spent-a.spent);
+}
+
+/* ════════════════════════════════════════
+   FILTER
+════════════════════════════════════════ */
+function filterByPeriod(rows,days) {
+  if(!days||days<=0) return rows;
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-days);
+  const cs=cutoff.toISOString().split('T')[0];
+  return rows.filter(r=>r['Day']&&r['Day']>=cs);
+}
+function filterByRange(rows,from,to) {
+  return rows.filter(r=>r['Day']&&r['Day']>=from&&r['Day']<=to);
+}
+
+/* ════════════════════════════════════════
+   CHART BUILDERS
+════════════════════════════════════════ */
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+function buildLine(id,labels,datasets,yFmt){
+  dc(id); const el=document.getElementById(id); if(!el) return;
+  charts[id]=new Chart(el,{
+    type:'line', data:{labels,datasets},
+    options:{
+      responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:datasets.length>1,labels:{color:TICK2,font:{size:10},boxWidth:10,padding:10}}},
+      scales:{
+        x:{ticks:{color:TICK_COLOR,font:{size:9},maxRotation:30,minRotation:10},grid:{display:false}},
+        y:{ticks:{color:TICK_COLOR,font:{size:10},callback:yFmt||(v=>v)},grid:{color:GRID_COLOR}}
+      }
+    }
+  });
+}
+
+function buildBar(id,labels,data,color,yFmt){
+  dc(id); const el=document.getElementById(id); if(!el) return;
+  charts[id]=new Chart(el,{
+    type:'bar', data:{labels,datasets:[{data,backgroundColor:color+'55',borderColor:color,borderWidth:1.5,borderRadius:4}]},
+    options:{
+      responsive:true, plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:TICK_COLOR,font:{size:9},maxRotation:30},grid:{display:false}},
+        y:{ticks:{color:TICK_COLOR,font:{size:10},callback:yFmt||(v=>v)},grid:{color:GRID_COLOR}}
+      }
+    }
+  });
+}
+
+function buildHBar(id,labels,data,colors,xFmt){
+  dc(id); const el=document.getElementById(id); if(!el) return;
+  charts[id]=new Chart(el,{
+    type:'bar', data:{labels,datasets:[{data,backgroundColor:colors.map(c=>c+'88'),borderColor:colors,borderWidth:1.5,borderRadius:4}]},
+    options:{
+      responsive:true, indexAxis:'y', plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:TICK_COLOR,font:{size:9},callback:xFmt||(v=>v)},grid:{color:GRID_COLOR}},
+        y:{ticks:{color:TICK2,font:{size:10}},grid:{display:false}}
+      }
+    }
+  });
+}
+
+function buildDonut(id,labels,data,colors){
+  dc(id); const el=document.getElementById(id); if(!el) return;
+  const tot=data.reduce((a,b)=>a+b,0);
+  charts[id]=new Chart(el,{
+    type:'doughnut', data:{labels,datasets:[{data,backgroundColor:colors,borderColor:'transparent',hoverOffset:4}]},
+    options:{responsive:true,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${(ctx.raw/tot*100).toFixed(1)}%`}}}}
+  });
+}
+
+/* ════════════════════════════════════════
+   RENDER VIEWS
+════════════════════════════════════════ */
+function renderOverview(rows){
+  const spent  =rows.reduce((s,r)=>s+n(r['Amount Spent']),0);
+  const reach  =rows.reduce((s,r)=>s+n(r['Reach']),0);
+  const impr   =rows.reduce((s,r)=>s+n(r['Impressions']),0);
+  const clicks =rows.reduce((s,r)=>s+n(r['Link Clicks']),0);
+  const results=rows.reduce((s,r)=>s+n(r['Results']),0);
+
+  const ctrRows=rows.filter(r=>n(r['CTR (Link Click-Through Rate)'])>0);
+  const ctr    =ctrRows.length?ctrRows.reduce((s,r)=>s+n(r['CTR (Link Click-Through Rate)']),0)/ctrRows.length:0;
+  const cpcRows=rows.filter(r=>n(r['CPC (Cost per Link Click)'])>0);
+  const cpc    =cpcRows.length?cpcRows.reduce((s,r)=>s+n(r['CPC (Cost per Link Click)']),0)/cpcRows.length:0;
+  const cpmRows=rows.filter(r=>n(r['CPM (Cost per 1,000 Impressions)'])>0);
+  const cpm    =cpmRows.length?cpmRows.reduce((s,r)=>s+n(r['CPM (Cost per 1,000 Impressions)']),0)/cpmRows.length:0;
+  const freqRows=rows.filter(r=>n(r['Frequency'])>0);
+  const freq   =freqRows.length?freqRows.reduce((s,r)=>s+n(r['Frequency']),0)/freqRows.length:0;
+  const cprRows=rows.filter(r=>n(r['Cost per Result'])>0);
+  const cpr    =cprRows.length?cprRows.reduce((s,r)=>s+n(r['Cost per Result']),0)/cprRows.length:0;
+
+  setText('kpi-spent',fmtBRL(spent));
+  setText('kpi-spent-sub',rows.length+' registros');
+  setText('kpi-reach',fmtK(reach));
+  setText('kpi-reach-sub',fmtK(impr)+' impressões');
+  setText('kpi-impressions',fmtK(impr));
+  setText('kpi-impressions-sub','CPM: '+fmtBRL(cpm));
+  setText('kpi-clicks',fmtK(clicks));
+  setText('kpi-clicks-sub','CTR: '+fmtPct(ctr)+' · CPC: '+fmtBRL(cpc));
+  setText('kpi-frequency',freq.toFixed(2).replace('.',',')+'x');
+  setText('kpi-freq-sub','vezes que cada pessoa viu');
+  setText('kpi-results',fmtK(results));
+  setText('kpi-results-sub','Custo por resultado: '+(cpr>0?fmtBRL(cpr):'—'));
+  setText('kpi-ctr',fmtPct(ctr));
+  setText('kpi-ctr-sub',clicks>0?fmtK(clicks)+' cliques totais':'sem cliques');
+
+  // Daily chart dual axis
+  const byDay=groupByDay(rows);
+  const labels=byDay.map(d=>fmtLabel(d.day));
+  buildLine('chart-daily-main',labels,[
+    {label:'Gasto',data:byDay.map(d=>d.spent),yAxisID:'y',borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,0.08)',borderWidth:2,fill:true,tension:0.3,pointRadius:2},
+    {label:'Cliques',data:byDay.map(d=>d.clicks),yAxisID:'y2',borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.08)',borderWidth:2,fill:false,tension:0.3,pointRadius:2}
+  ]);
+  if(charts['chart-daily-main']){
+    charts['chart-daily-main'].options.scales.y2={position:'right',ticks:{color:TICK_COLOR,font:{size:10},callback:v=>v.toFixed(0)},grid:{display:false}};
+    charts['chart-daily-main'].update();
+  }
+
+  // Donut
+  const byCamp=groupByCampaign(rows).slice(0,6);
+  const tot=byCamp.reduce((s,c)=>s+c.spent,0);
+  buildDonut('chart-donut-campaign',byCamp.map(c=>short(c.name)),byCamp.map(c=>c.spent),COLORS);
+  setText('donut-center-val',fmtBRLs(tot));
+  const leg=document.getElementById('donut-legend');
+  if(leg) leg.innerHTML=byCamp.map((c,i)=>`
+    <div class="legend-item">
+      <div class="legend-left">
+        <div class="legend-dot" style="background:${COLORS[i]}"></div>
+        <div class="legend-name" title="${c.name}">${short(c.name)}</div>
+      </div>
+      <div>
+        <span class="legend-val">${fmtBRLs(c.spent)}</span>
+        <span class="legend-pct">${tot>0?(c.spent/tot*100).toFixed(0):0}%</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('overview-loader').style.display='none';
+  document.getElementById('overview-content').style.display='block';
+}
+
+function renderTrafego(rows){
+  const byDay=groupByDay(rows);
+  const labels=byDay.map(d=>fmtLabel(d.day));
+
+  buildLine('chart-ctr-daily',labels,[{label:'CTR%',data:byDay.map(d=>d.ctr),borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>v.toFixed(2)+'%');
+  buildLine('chart-cpc-daily',labels,[{label:'CPC',data:byDay.map(d=>d.cpc),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>fmtBRLs(v));
+  buildBar('chart-reach-daily',labels,byDay.map(d=>d.reach),'#10b981',v=>fmtK(v));
+  buildLine('chart-cpm-daily',labels,[{label:'CPM',data:byDay.map(d=>d.cpm),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>fmtBRLs(v));
+
+  const byCamp=groupByCampaign(rows);
+  const tbody=document.getElementById('trafego-table-body');
+  if(tbody) tbody.innerHTML=byCamp.map(c=>`
+    <tr>
+      <td title="${c.name}">${short(c.name)}</td>
+      <td>${fmtK(c.reach)}</td>
+      <td>${fmtK(c.impressions)}</td>
+      <td>${c.freq.toFixed(2).replace('.',',')}</td>
+      <td>${fmtK(c.clicks)}</td>
+      <td>${fmtPct(c.ctr)}</td>
+      <td>${fmtBRL(c.cpc)}</td>
+      <td>${fmtBRL(c.cpm)}</td>
+      <td>${c.results>0?fmtK(c.results):'—'}</td>
+      <td>${c.cpr>0?fmtBRL(c.cpr):'—'}</td>
+      <td>${fmtBRL(c.spent)}</td>
+    </tr>`).join('');
+}
+
+function renderCampanhas(rows){
+  const byCamp=groupByCampaign(rows).slice(0,10);
+  const labels=byCamp.map(c=>short(c.name,22));
+  const cs=COLORS.slice(0,byCamp.length);
+
+  buildHBar('chart-camp-spend',labels,byCamp.map(c=>c.spent),cs,v=>fmtBRLs(v));
+  buildHBar('chart-camp-clicks',labels,byCamp.map(c=>c.clicks),cs.slice().reverse(),v=>fmtK(v));
+  buildHBar('chart-camp-ctr',labels,byCamp.map(c=>c.ctr),cs,v=>v.toFixed(2)+'%');
+  buildHBar('chart-camp-cpc',labels,byCamp.map(c=>c.cpc),cs.slice().reverse(),v=>fmtBRLs(v));
+
+  const tbody=document.getElementById('camp-table-body');
+  if(tbody) tbody.innerHTML=groupByCampaign(rows).map(c=>`
+    <tr>
+      <td title="${c.name}">${short(c.name)}</td>
+      <td>${fmtK(c.reach)}</td>
+      <td>${fmtK(c.impressions)}</td>
+      <td>${c.freq.toFixed(2).replace('.',',')}</td>
+      <td>${fmtK(c.clicks)}</td>
+      <td>${fmtPct(c.ctr)}</td>
+      <td>${fmtBRL(c.cpc)}</td>
+      <td>${fmtBRL(c.cpm)}</td>
+      <td>${c.results>0?fmtK(c.results):'—'}</td>
+      <td>${c.cpr>0?fmtBRL(c.cpr):'—'}</td>
+      <td>${fmtBRL(c.spent)}</td>
+    </tr>`).join('');
+}
+
+function renderTendencia(rows){
+  const byDay=groupByDay(rows);
+  const labels=byDay.map(d=>fmtLabel(d.day));
+
+  buildLine('chart-trend-full',labels,[
+    {label:'Gasto',data:byDay.map(d=>d.spent),yAxisID:'y',borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,0.07)',borderWidth:2,fill:true,tension:0.3,pointRadius:1},
+    {label:'Cliques',data:byDay.map(d=>d.clicks),yAxisID:'y2',borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.07)',borderWidth:2,fill:false,tension:0.3,pointRadius:1}
+  ]);
+  if(charts['chart-trend-full']){
+    charts['chart-trend-full'].options.scales.y2={position:'right',ticks:{color:TICK_COLOR,font:{size:10},callback:v=>v.toFixed(0)},grid:{display:false}};
+    charts['chart-trend-full'].update();
+  }
+
+  buildLine('chart-trend-ctr',labels,[{label:'CTR%',data:byDay.map(d=>d.ctr),borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>v.toFixed(2)+'%');
+  buildLine('chart-trend-cpm',labels,[{label:'CPM',data:byDay.map(d=>d.cpm),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>fmtBRLs(v));
+  buildLine('chart-trend-freq',labels,[{label:'Freq.',data:byDay.map(d=>d.freq),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:2}],v=>v.toFixed(2));
+
+  const spent  =rows.reduce((s,r)=>s+n(r['Amount Spent']),0);
+  const reach  =rows.reduce((s,r)=>s+n(r['Reach']),0);
+  const clicks =rows.reduce((s,r)=>s+n(r['Link Clicks']),0);
+  const impr   =rows.reduce((s,r)=>s+n(r['Impressions']),0);
+  const results=rows.reduce((s,r)=>s+n(r['Results']),0);
+  const ctrRows=rows.filter(r=>n(r['CTR (Link Click-Through Rate)'])>0);
+  const ctr    =ctrRows.length?ctrRows.reduce((s,r)=>s+n(r['CTR (Link Click-Through Rate)']),0)/ctrRows.length:0;
+  const cpm    =impr>0?(spent/impr)*1000:0;
+
+  const el=document.getElementById('metric-bars');
+  const bars=[
+    {name:'Investimento',value:fmtBRL(spent),  pct:100,                          color:'#ec4899'},
+    {name:'Alcance',     value:fmtK(reach),    pct:100,                          color:'#10b981'},
+    {name:'Cliques',     value:fmtK(clicks),   pct:100,                          color:'#0ea5e9'},
+    {name:'Resultados',  value:fmtK(results),  pct:100,                          color:'#8b5cf6'},
+    {name:'CTR (%)',     value:fmtPct(ctr),    pct:Math.min(ctr/5*100,100),      color:'#f59e0b'},
+    {name:'CPM (R$)',    value:fmtBRL(cpm),    pct:Math.max(0,100-cpm/30*100),   color:'#14b8a6'},
+  ];
+  if(el) el.innerHTML=bars.map(b=>`
+    <div class="metric-row">
+      <div class="metric-name">${b.name}</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:${b.pct.toFixed(1)}%;background:${b.color}"></div></div>
+      <div class="metric-value">${b.value}</div>
+    </div>`).join('');
+}
+
+function renderTabela(rows){
+  const tbody=document.getElementById('raw-table-body');
+  if(!tbody) return;
+  const sample=rows.slice().sort((a,b)=>(b['Day']||'').localeCompare(a['Day']||'')).slice(0,300);
+  tbody.innerHTML=sample.map(r=>`
+    <tr>
+      <td>${r['Day']||'—'}</td>
+      <td title="${r['Campaign Name']}">${short(r['Campaign Name'])}</td>
+      <td title="${r['Ad Set Name']}">${short(r['Ad Set Name'])}</td>
+      <td title="${r['Ad Name']}">${short(r['Ad Name'],20)}</td>
+      <td>${fmtK(n(r['Reach']))}</td>
+      <td>${fmtK(n(r['Impressions']))}</td>
+      <td>${n(r['Frequency']).toFixed(2).replace('.',',')}</td>
+      <td>${n(r['Results'])>0?n(r['Results']).toFixed(0):'—'}</td>
+      <td>${n(r['Cost per Result'])>0?fmtBRL(n(r['Cost per Result'])):'—'}</td>
+      <td>${fmtK(n(r['Link Clicks']))}</td>
+      <td>${fmtPct(n(r['CTR (Link Click-Through Rate)']))}</td>
+      <td>${fmtBRL(n(r['CPC (Cost per Link Click)']))}</td>
+      <td>${fmtBRL(n(r['CPM (Cost per 1,000 Impressions)']))}</td>
+      <td>${fmtBRL(n(r['Amount Spent']))}</td>
+    </tr>`).join('');
+}
+
+/* ════════════════════════════════════════
+   RENDER DISPATCH
+════════════════════════════════════════ */
+function renderCurrentView(){
+  const rows=filteredRows;
+  if(currentView==='overview')  renderOverview(rows);
+  if(currentView==='trafego')   renderTrafego(rows);
+  if(currentView==='campanhas') renderCampanhas(rows);
+  if(currentView==='tendencia') renderTendencia(rows);
+  if(currentView==='tabela')    renderTabela(rows);
+
+  const dates=rows.map(r=>r['Day']).filter(Boolean).sort();
+  if(dates.length){
+    const a=dates[0].split('-'), b=dates[dates.length-1].split('-');
+    setText('topbarSub',`${a[2]}/${a[1]}/${a[0]} — ${b[2]}/${b[1]}/${b[0]} · ${rows.length} registros`);
+  } else {
+    setText('topbarSub','Sem dados no período');
+  }
+  setText('statusRows',rows.length+' registros');
+}
+
+/* ════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════ */
+const viewTitles={overview:'Visão Geral',trafego:'Tráfego',campanhas:'Campanhas',tendencia:'Tendência',tabela:'Dados Brutos'};
+
+function showView(id,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  currentView=id;
+  setText('topbarTitle',viewTitles[id]||id);
+  if(filteredRows.length) renderCurrentView();
+}
+
+/* ════════════════════════════════════════
+   PERIOD
+════════════════════════════════════════ */
+function setPeriod(days,btn){
+  document.querySelectorAll('.pill-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const cr=document.getElementById('customRange');
+  if(days===-1){cr.classList.add('visible');return;}
+  cr.classList.remove('visible');
+  activePeriod=days;
+  filteredRows=days>0?filterByPeriod(allRows,days):allRows;
+  setText('filterNoteText',filteredRows.length+' registros no período');
+  renderCurrentView();
+}
+
+function applyCustomRange(){
+  const from=document.getElementById('dateFrom').value;
+  const to  =document.getElementById('dateTo').value;
+  if(!from||!to) return;
+  filteredRows=filterByRange(allRows,from,to);
+  setText('filterNoteText',filteredRows.length+' registros no período');
+  renderCurrentView();
+}
+
+/* ════════════════════════════════════════
+   LOAD
+════════════════════════════════════════ */
+async function loadData(){
+  const btn=document.getElementById('syncBtn');
+  const dot=document.getElementById('statusDot');
+  btn.classList.add('loading');
+  dot.classList.add('loading');
+  setText('statusText','Carregando dados...');
+
+  try {
+    const resp=await fetch(CSV_URL);
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const text=await resp.text();
+    allRows=parseCSV(text);
+    filteredRows=activePeriod>0?filterByPeriod(allRows,activePeriod):allRows;
+
+    const dates=allRows.map(r=>r['Day']).filter(Boolean).sort();
+    const last=dates[dates.length-1]||'—';
+    setText('statusText','Atualizado · último dado: '+last);
+    dot.classList.remove('loading');
+    setText('filterNoteText',filteredRows.length+' registros no período');
+    renderCurrentView();
+  } catch(e) {
+    setText('statusText','Erro: '+e.message);
+    document.getElementById('overview-loader').innerHTML=`<div class="error-box">Erro ao carregar dados.<br><small>${e.message}</small></div>`;
+  } finally {
+    btn.classList.remove('loading');
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
